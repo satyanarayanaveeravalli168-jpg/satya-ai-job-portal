@@ -20,7 +20,7 @@ export default function Home(){
     ['Infosys','https://www.infosys.com/careers/'],
     ['Wipro','https://careers.wipro.com/'],
     ['Accenture','https://www.accenture.com/in-en/careers/jobsearch'],
-    ['Cognizant','https://careers.cognizant.com/global/en'],
+    ['Cognizant','https://careers.cognizant.com/india-en/'],
     ['HCLTech','https://www.hcltech.com/careers'],
     ['Tech Mahindra','https://careers.techmahindra.com/'],
     ['Capgemini','https://www.capgemini.com/in-en/careers/'],
