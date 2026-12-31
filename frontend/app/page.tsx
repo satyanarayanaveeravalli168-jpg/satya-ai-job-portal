@@ -11,11 +11,11 @@ export default function Home(){
  const shown=useMemo(()=>jobs.filter(j=>(j.title+' '+j.company+' '+j.skills+' '+j.location).toLowerCase().includes(q.toLowerCase())),[jobs,q]);
  return <main className="wrap">
   <header className="top"><div><div className="brand">✦ SATYA AI JOB PORTAL</div><div className="muted">Your Career. Powered by AI.</div></div><span className="pill">PUBLIC PREVIEW</span></header>
-  <div className="notice">This is a public demo preview. Job listings shown here are sample records, not verified live vacancies. Profile editing, resume uploads and application submission are disabled until secure user accounts, private file storage and permitted job-platform integrations are ready.</div>
+  <div className="notice">Jobs are loaded from configured public employer career pages and verified job links. Select “Apply on Company Website” to open the employer’s own application page. Check the role details and eligibility before submitting. Applications are completed on the employer website.</div>
   {error&&<p className="muted">{error}</p>}
   <section className="grid section">{[['Jobs listed',stats.jobs_found],['Applications',stats.applications],['Interview calls',stats.interviews],['Pending',stats.pending]].map(([label,val])=><div className="card" key={String(label)}><div className="muted">{label}</div><div className="stat">{val}</div></div>)}</section>
   <section className="card section"><div className="row" style={{justifyContent:'space-between'}}><h2>Job listings</h2><input className="input" placeholder="Search role, company or skill..." value={q} onChange={e=>setQ(e.target.value)}/></div>
-   {shown.map(j=><div className="job" key={j.id}><div><b>{j.title}</b><div className="muted">{j.company} · {j.location} · {j.source}</div><small className="muted">Skills: {j.skills}</small></div><div className="row"><span className="score">{j.match_score}% match</span>{j.url&&!j.url.includes('example.com')&&<a href={j.url} target="_blank" rel="noreferrer">View job ↗</a>}</div></div>)}
+   {shown.map(j=><div className="job" key={j.id}><div><b>{j.title}</b><div className="muted">{j.company} · {j.location} · {j.source}</div><small className="muted">Skills: {j.skills}</small></div><div className="row"><span className="score">{j.match_score}% match</span>{j.url&&!j.url.includes('example.com')&&<a className="apply-link" href={j.url} target="_blank" rel="noopener noreferrer">Apply on Company Website ↗</a>}</div></div>)}
    {shown.length===0&&<p className="muted">No matching jobs found.</p>}
   </section>
   <footer className="section muted" style={{fontSize:12}}>SATYA AI JOB PORTAL · Public demo preview · Verify every employer and vacancy before applying.</footer>
