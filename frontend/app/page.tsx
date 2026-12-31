@@ -14,6 +14,20 @@ export default function Home(){
   <div className="notice">Jobs are loaded from configured public employer career pages and verified job links. Select “Apply on Company Website” to open the employer’s own application page. Check the role details and eligibility before submitting. Applications are completed on the employer website.</div>
   {error&&<p className="muted">{error}</p>}
   <section className="grid section">{[['Jobs listed',stats.jobs_found],['Applications',stats.applications],['Interview calls',stats.interviews],['Pending',stats.pending]].map(([label,val])=><div className="card" key={String(label)}><div className="muted">{label}</div><div className="stat">{val}</div></div>)}</section>
+  <section className="card section"><h2>Official Company Career Pages</h2><p className="muted">Open the employer’s official website, search for Data Analyst / Graduate / Fresher roles, and apply there directly.</p><div className="company-links">
+   {[
+    ['TCS','https://www.tcs.com/careers/india'],
+    ['Infosys','https://www.infosys.com/careers/'],
+    ['Wipro','https://careers.wipro.com/'],
+    ['Accenture','https://www.accenture.com/in-en/careers/jobsearch'],
+    ['Cognizant','https://careers.cognizant.com/global/en'],
+    ['HCLTech','https://www.hcltech.com/careers'],
+    ['Tech Mahindra','https://careers.techmahindra.com/'],
+    ['Capgemini','https://www.capgemini.com/in-en/careers/'],
+    ['IBM','https://www.ibm.com/in-en/careers'],
+    ['Zoho','https://www.zoho.com/careers/']
+   ].map(([name,url])=><a key={name} href={url} target="_blank" rel="noopener noreferrer">{name} Careers ↗</a>)}
+  </div></section>
   <section className="card section"><div className="row" style={{justifyContent:'space-between'}}><h2>Job listings</h2><input className="input" placeholder="Search role, company or skill..." value={q} onChange={e=>setQ(e.target.value)}/></div>
    {shown.map(j=><div className="job" key={j.id}><div><b>{j.title}</b><div className="muted">{j.company} · {j.location} · {j.source}</div><small className="muted">Skills: {j.skills}</small></div><div className="row"><span className="score">{j.match_score}% match</span>{j.url&&!j.url.includes('example.com')&&<a className="apply-link" href={j.url} target="_blank" rel="noopener noreferrer">Apply on Company Website ↗</a>}</div></div>)}
    {shown.length===0&&<p className="muted">No matching jobs found.</p>}
