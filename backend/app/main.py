@@ -15,8 +15,6 @@ if DATABASE_URL.startswith('postgresql://'):
     DATABASE_URL = DATABASE_URL.replace('postgresql://', 'postgresql+psycopg://', 1)
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 Session = sessionmaker(bind=engine, expire_on_commit=False)
-UPLOAD_DIR = Path('/app/uploads')
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 DAILY_LIMIT = int(os.getenv('DAILY_APPLICATION_LIMIT', '100'))
 
 class Base(DeclarativeBase): pass
@@ -83,21 +81,10 @@ def get_profile():
         u=s.get(User,1); return {'id':u.id,'name':u.name,'email':u.email,'target_role':u.target_role,'location':u.location,'skills':u.skills,'resume_file':u.resume_file}
 @app.put('/profile')
 def update_profile(p:ProfileIn):
-    with Session() as s:
-        u=s.get(User,1); u.name=p.name; u.email=str(p.email); u.target_role=p.target_role; u.location=p.location; u.skills=p.skills; s.commit(); return {'message':'Profile updated'}
+    raise HTTPException(503, 'Profile editing is disabled in public demo mode until secure sign-in is enabled.')
 @app.post('/resume')
 async def upload_resume(file:UploadFile=File(...)):
-    if not file.filename.lower().endswith('.pdf'): raise HTTPException(400,'Please upload a PDF resume.')
-    data=await file.read()
-    if len(data)>8*1024*1024: raise HTTPException(413,'Resume must be 8 MB or smaller.')
-    path=UPLOAD_DIR/f'{uuid.uuid4().hex}.pdf'; path.write_bytes(data)
-    try:
-        reader=PdfReader(str(path)); content='\n'.join(page.extract_text() or '' for page in reader.pages)
-    except Exception:
-        path.unlink(missing_ok=True); raise HTTPException(400,'Could not read this PDF.')
-    with Session() as s:
-        u=s.get(User,1); u.resume_file=file.filename; u.resume_text=content[:100000]; s.commit()
-    return {'message':'Resume uploaded and text extracted','filename':file.filename,'characters_extracted':len(content)}
+    raise HTTPException(503, 'Resume upload is disabled in public demo mode until private user accounts and secure file storage are enabled.')
 @app.get('/jobs')
 def list_jobs(q:Optional[str]=None):
     with Session() as s:
@@ -110,17 +97,10 @@ def score(job_skills):
         return round(100*len(mine&theirs)/max(1,len(theirs)))
 @app.post('/jobs')
 def add_job(j:JobIn):
-    with Session() as s:
-        obj=Job(**j.model_dump()); s.add(obj); s.commit(); s.refresh(obj); return {'id':obj.id,'message':'Job added'}
+    raise HTTPException(503, 'Job publishing is disabled in public demo mode.')
 @app.post('/applications/auto-queue')
 def auto_queue():
-    with Session() as s:
-        jobs=s.scalars(select(Job)).all(); existing=set(s.scalars(select(Application.job_id).where(Application.user_id==1)).all())
-        ranked=sorted(((score(j.skills),j) for j in jobs if j.id not in existing),key=lambda x:x[0],reverse=True)
-        already=s.scalar(select(func.count(Application.id)).where(Application.user_id==1,func.date(Application.applied_at)==date.today().isoformat())) or 0
-        remaining=max(0,DAILY_LIMIT-already); chosen=[j for sc,j in ranked if sc>=40][:remaining]
-        for j in chosen: s.add(Application(user_id=1,job_id=j.id,status='Queued — awaiting permitted submission integration'))
-        s.commit(); return {'queued':len(chosen),'daily_limit':DAILY_LIMIT,'already_counted_today':already,'note':'Queue created. Actual external submission requires a permitted platform/employer integration; no CAPTCHA or OTP bypass is performed.'}
+    raise HTTPException(503, 'Application queue is disabled in public demo mode until secure sign-in and per-user application tracking are enabled.')
 @app.get('/applications')
 def applications():
     with Session() as s:
