@@ -1,23 +1,23 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:8000';
 type Job={id:number;title:string;company:string;location:string;source:string;skills:string;url:string;match_score:number};
-type App={id:number;job_title:string;company:string;status:string;applied_at:string};
 export default function Home(){
- const [stats,setStats]=useState({jobs_found:0,applications:0,interviews:0,pending:0});const [jobs,setJobs]=useState<Job[]>([]);const [apps,setApps]=useState<App[]>([]);const [profile,setProfile]=useState<any>({name:'',email:'',target_role:'',location:'',skills:''});const [q,setQ]=useState('');const [msg,setMsg]=useState('');const [busy,setBusy]=useState(false);
- async function load(){try{const [a,b,c,d]=await Promise.all([fetch(API+'/stats'),fetch(API+'/jobs'),fetch(API+'/applications'),fetch(API+'/profile')]);setStats(await a.json());setJobs(await b.json());setApps(await c.json());setProfile(await d.json())}catch{setMsg('Cannot reach API. Start the project with Docker Compose and refresh this page.')}}
- useEffect(()=>{load()},[]);
- async function upload(e: any){const f=e.target.files?.[0];if(!f)return;const fd=new FormData();fd.append('file',f);setBusy(true);try{const r=await fetch(API+'/resume',{method:'POST',body:fd});const j=await r.json();setMsg(j.message||j.detail); }catch{setMsg('Resume upload failed.')}finally{setBusy(false)}}
- async function autoApply(){setBusy(true);try{const r=await fetch(API+'/applications/auto-queue',{method:'POST'});const j=await r.json();setMsg(`${j.queued} matching jobs queued. ${j.note}`);await load()}catch{setMsg('Could not queue applications.')}finally{setBusy(false)}}
- async function saveProfile(){setBusy(true);try{const r=await fetch(API+'/profile',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(profile)});setMsg(r.ok?'Profile saved.':'Could not save profile.');await load()}catch{setMsg('Could not save profile.')}finally{setBusy(false)}}
- const shown=jobs.filter(j=>(j.title+' '+j.company+' '+j.skills).toLowerCase().includes(q.toLowerCase()));
- return <main className="wrap"><header className="top"><div><div className="brand">✦ AI Job Portal</div><div className="muted">Your smart job-search workspace</div></div><span className="pill">AI MATCHING ACTIVE</span></header>
- <div className="notice">Automatic mode is configured with a daily maximum of 100 queued applications. External submission is enabled only through permitted platform or employer integrations; this portal does not bypass CAPTCHA, OTP or platform restrictions.</div>
- {msg&&<p className="muted">{msg}</p>}
- <section className="grid section">{[['Jobs Found',stats.jobs_found],['Applications',stats.applications],['Interview Calls',stats.interviews],['Pending Queue',stats.pending]].map(([label,val])=><div className="card" key={String(label)}><div className="muted">{label}</div><div className="stat">{val}</div></div>)}</section>
- <section className="card section"><h2>Resume</h2><p className="muted">Upload your PDF resume for skill-based job matching.</p><div className="row"><input className="input" type="file" accept="application/pdf" onChange={upload}/><button className="btn" disabled={busy} onClick={autoApply}>Find matches & queue applications</button></div></section>
- <section className="card section"><h2>Candidate profile</h2><div className="grid" style={{gridTemplateColumns:'repeat(2,1fr)'}}>{[['name','Full name'],['email','Email'],['target_role','Target role'],['location','Preferred location'],['skills','Skills (comma separated)']].map(([k,l])=><label key={k}><div className="muted" style={{fontSize:13,marginBottom:6}}>{l}</div><input className="input" style={{width:'100%'}} value={profile[k]||''} onChange={e=>setProfile({...profile,[k]:e.target.value})}/></label>)}</div><p><button className="btn" onClick={saveProfile} disabled={busy}>Save profile</button></p></section>
- <section className="card section"><div className="row" style={{justifyContent:'space-between'}}><h2>Matched jobs</h2><input className="input" placeholder="Search jobs..." value={q} onChange={e=>setQ(e.target.value)}/></div>{shown.map(j=><div className="job" key={j.id}><div><b>{j.title}</b><div className="muted">{j.company} · {j.location} · {j.source}</div><small className="muted">Skills: {j.skills}</small></div><div className="row"><span className="score">{j.match_score}% match</span>{j.url&&<a href={j.url} target="_blank" rel="noreferrer">View job ↗</a>}</div></div>)}{shown.length===0&&<p className="muted">No matching jobs found.</p>}</section>
- <section className="card section"><h2>Application tracker</h2><table className="table"><thead><tr><th>Role</th><th>Company</th><th>Status</th><th>Date</th></tr></thead><tbody>{apps.map(a=><tr key={a.id}><td>{a.job_title}</td><td>{a.company}</td><td>{a.status}</td><td>{new Date(a.applied_at).toLocaleDateString()}</td></tr>)}</tbody></table>{apps.length===0&&<p className="muted">No applications queued yet.</p>}</section>
- <footer className="section muted" style={{fontSize:12}}>AI Job Portal · Demo starter · Protect your personal data and verify each employer before applying.</footer></main>
+ const [jobs,setJobs]=useState<Job[]>([]);
+ const [stats,setStats]=useState({jobs_found:0,applications:0,interviews:0,pending:0});
+ const [q,setQ]=useState('');
+ const [error,setError]=useState('');
+ useEffect(()=>{(async()=>{try{const [a,b]=await Promise.all([fetch(API+'/stats'),fetch(API+'/jobs')]);if(!a.ok||!b.ok)throw new Error('API unavailable');setStats(await a.json());setJobs(await b.json());}catch{setError('Job data is temporarily unavailable. Please refresh later.');}})();},[]);
+ const shown=useMemo(()=>jobs.filter(j=>(j.title+' '+j.company+' '+j.skills+' '+j.location).toLowerCase().includes(q.toLowerCase())),[jobs,q]);
+ return <main className="wrap">
+  <header className="top"><div><div className="brand">✦ SATYA AI JOB PORTAL</div><div className="muted">Your Career. Powered by AI.</div></div><span className="pill">PUBLIC PREVIEW</span></header>
+  <div className="notice">This is a public demo preview. Job listings shown here are sample records, not verified live vacancies. Profile editing, resume uploads and application submission are disabled until secure user accounts, private file storage and permitted job-platform integrations are ready.</div>
+  {error&&<p className="muted">{error}</p>}
+  <section className="grid section">{[['Jobs listed',stats.jobs_found],['Applications',stats.applications],['Interview calls',stats.interviews],['Pending',stats.pending]].map(([label,val])=><div className="card" key={String(label)}><div className="muted">{label}</div><div className="stat">{val}</div></div>)}</section>
+  <section className="card section"><div className="row" style={{justifyContent:'space-between'}}><h2>Job listings</h2><input className="input" placeholder="Search role, company or skill..." value={q} onChange={e=>setQ(e.target.value)}/></div>
+   {shown.map(j=><div className="job" key={j.id}><div><b>{j.title}</b><div className="muted">{j.company} · {j.location} · {j.source}</div><small className="muted">Skills: {j.skills}</small></div><div className="row"><span className="score">{j.match_score}% match</span>{j.url&&!j.url.includes('example.com')&&<a href={j.url} target="_blank" rel="noreferrer">View job ↗</a>}</div></div>)}
+   {shown.length===0&&<p className="muted">No matching jobs found.</p>}
+  </section>
+  <footer className="section muted" style={{fontSize:12}}>SATYA AI JOB PORTAL · Public demo preview · Verify every employer and vacancy before applying.</footer>
+ </main>;
 }
