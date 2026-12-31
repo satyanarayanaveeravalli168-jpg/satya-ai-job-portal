@@ -8,6 +8,7 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy import create_engine, String, Integer, DateTime, Date, Text, ForeignKey, select, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, relationship
 from pypdf import PdfReader
+from app.job_sources import fetch_public_jobs, configured_sources
 
 DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///./jobportal.db')
 # Use the installed psycopg v3 driver for Neon/PostgreSQL URLs.
@@ -87,10 +88,23 @@ async def upload_resume(file:UploadFile=File(...)):
     raise HTTPException(503, 'Resume upload is disabled in public demo mode until private user accounts and secure file storage are enabled.')
 @app.get('/jobs')
 def list_jobs(q:Optional[str]=None):
+    # Only show genuine configured public-board jobs and non-placeholder records.
+    results=[]
     with Session() as s:
         jobs=s.scalars(select(Job).order_by(Job.created_at.desc())).all()
-        if q: jobs=[j for j in jobs if q.lower() in (j.title+' '+j.company+' '+j.skills+' '+j.location).lower()]
-        return [{'id':j.id,'title':j.title,'company':j.company,'location':j.location,'source':j.source,'skills':j.skills,'url':j.url,'match_score':score(j.skills)} for j in jobs]
+        for j in jobs:
+            if not j.url or 'example.com' in j.url.lower():
+                continue
+            if q and q.lower() not in (j.title+' '+j.company+' '+j.skills+' '+j.location).lower():
+                continue
+            results.append({'id':j.id,'title':j.title,'company':j.company,'location':j.location,'source':j.source,'skills':j.skills,'url':j.url,'match_score':score(j.skills)})
+    for index, j in enumerate(fetch_public_jobs(q)):
+        results.append({'id':-1-index,'title':j['title'],'company':j['company'],'location':j['location'],'source':j['source'],'skills':j['skills'],'url':j['url'],'description':j['description'],'match_score':score(j['skills'])})
+    return results
+
+@app.get('/jobs/sources')
+def job_sources_status():
+    return {'configured': configured_sources(), 'supported': ['Greenhouse public Job Board API', 'Lever public Postings API'], 'requires_partner_access': ['Naukri', 'LinkedIn', 'Indeed']}
 def score(job_skills):
     with Session() as s:
         u=s.get(User,1); mine={x.strip().lower() for x in u.skills.split(',') if x.strip()}; theirs={x.strip().lower() for x in job_skills.split(',') if x.strip()}
