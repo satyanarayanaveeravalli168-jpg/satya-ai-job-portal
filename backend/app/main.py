@@ -10,6 +10,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker,
 from pypdf import PdfReader
 
 DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///./jobportal.db')
+# Use the installed psycopg v3 driver for Neon/PostgreSQL URLs.
+if DATABASE_URL.startswith('postgresql://'):
+    DATABASE_URL = DATABASE_URL.replace('postgresql://', 'postgresql+psycopg://', 1)
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 Session = sessionmaker(bind=engine, expire_on_commit=False)
 UPLOAD_DIR = Path('/app/uploads')
